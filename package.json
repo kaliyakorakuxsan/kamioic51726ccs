@@ -56,7 +56,6 @@
     "@octokit/rest": "latest",
     "pdf-lib": "^1.17.1",
     "qrcode-reader": "^1.0.4",
-    "@mrnima/tiktok-downloader": "1.0.0",
     "@mrnima/facebook-downloader": "1.0.0",
     "mrnima-moviedl": "1.0.0",
     "openai": "^4.7.0",
