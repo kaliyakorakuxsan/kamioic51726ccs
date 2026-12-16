@@ -6,7 +6,7 @@ function convertToBool(text, fault = "true") {
   return text === fault ? true : false;
 }
 module.exports = {
-SESSION_ID: process.env.SESSION_ID || "ranu&7qZxiCJL#aXFKC_jHha3W3lE23t8t9AGtsEVR-4z_QNx6V4P4St8",
+SESSION_ID: process.env.SESSION_ID || "ranu&vypmiALJ#58CTaLZM1jXF3YJysOgOAqcs9NkYDxLm6u2BeSFPMIc",
 // add your Session Id (මුලට "ranu&")
 AUTO_RECORDING: process.env.AUTO_RECORDING || "false",
 // make it true for auto recoding 
