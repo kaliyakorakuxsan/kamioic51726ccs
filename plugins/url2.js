@@ -66,7 +66,7 @@ async (conn, mek, m, { from, reply }) => {
             contentType: mime
         });
 
-        const res = await fetch("https://whiteshadow-uploader.vercel.app/api/upload", {
+        const res = await fetch("https://uploader.whiteshadow.tech/api/upload", {
             method: "POST",
             body: form,
             headers: form.getHeaders()
