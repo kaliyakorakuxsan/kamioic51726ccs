@@ -1,3 +1,4 @@
+
 const { cmd } = require("../command");
 const yts = require("yt-search");
 const axios = require("axios");
@@ -61,25 +62,20 @@ function formatDuration(value) {
 
         const totalSeconds = Math.floor(value);
 
-        const hours =
-            Math.floor(totalSeconds / 3600);
+        const hours = Math.floor(totalSeconds / 3600);
 
-        const minutes =
-            Math.floor(
-                (totalSeconds % 3600) / 60
-            );
+        const minutes = Math.floor(
+            (totalSeconds % 3600) / 60
+        );
 
-        const seconds =
-            totalSeconds % 60;
+        const seconds = totalSeconds % 60;
 
         if (hours > 0) {
-
             return (
                 `${hours}:` +
                 `${String(minutes).padStart(2, "0")}:` +
                 `${String(seconds).padStart(2, "0")}`
             );
-
         }
 
         return (
@@ -98,27 +94,18 @@ function formatDuration(value) {
 function getVideoDuration(video, metadata) {
 
     const values = [
-
         metadata?.duration?.timestamp,
-
         metadata?.duration,
-
         metadata?.timestamp,
-
         video?.duration?.timestamp,
-
         video?.duration?.seconds,
-
         video?.timestamp,
-
         video?.seconds
-
     ];
 
     for (const value of values) {
 
-        const result =
-            formatDuration(value);
+        const result = formatDuration(value);
 
         if (result)
             return result;
@@ -126,6 +113,10 @@ function getVideoDuration(video, metadata) {
 
     return "Unknown";
 }
+
+// =====================================================
+// SONG COMMAND
+// =====================================================
 
 cmd({
     pattern: "song",
@@ -137,13 +128,10 @@ cmd({
 
     try {
 
-        /* =====================================================
-                           GET QUERY
-        ===================================================== */
+        // GET QUERY
 
         let query = q?.trim();
 
-        // If no query, check quoted message
         if (!query && m?.quoted) {
             query =
                 m.quoted.message?.conversation ||
@@ -164,9 +152,7 @@ cmd({
             }
         });
 
-        /* =====================================================
-                    YOUTUBE URL DETECTION
-        ===================================================== */
+        // YOUTUBE URL DETECTION
 
         const isYouTubeUrl =
             /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\//i
@@ -174,126 +160,69 @@ cmd({
 
         let video;
 
-        /* =====================================================
-                    DIRECT YOUTUBE URL
-                    + SHORTS SUPPORT
-        ===================================================== */
+        // DIRECT YOUTUBE URL + SHORTS
 
         if (isYouTubeUrl) {
 
             let videoId = null;
 
-            /*
-             * YouTube Shorts
-             *
-             * https://youtube.com/shorts/VIDEO_ID
-             */
-
             const shortsMatch = query.match(
                 /youtube\.com\/shorts\/([^?&#/]+)/i
             );
 
-            /*
-             * Normal YouTube
-             *
-             * https://youtube.com/watch?v=VIDEO_ID
-             */
-
             const watchMatch = query.match(
                 /youtube\.com\/watch\?[^#]*v=([^&#]+)/i
             );
-
-            /*
-             * Short URL
-             *
-             * https://youtu.be/VIDEO_ID
-             */
 
             const youtuBeMatch = query.match(
                 /youtu\.be\/([^?&#/]+)/i
             );
 
             if (shortsMatch) {
-
                 videoId = shortsMatch[1];
-
             } else if (watchMatch) {
-
                 videoId = watchMatch[1];
-
             } else if (youtuBeMatch) {
-
                 videoId = youtuBeMatch[1];
-
             }
 
             if (!videoId) {
-                return reply(
-                    "❌ Invalid YouTube URL."
-                );
+                return reply("❌ Invalid YouTube URL.");
             }
-
-            /*
-             * Convert Shorts URL to normal YouTube URL
-             */
 
             const youtubeUrl =
                 `https://www.youtube.com/watch?v=${videoId}`;
 
-            /*
-             * Get exact video information
-             *
-             * IMPORTANT:
-             * Use videoId lookup first.
-             * This gives duration.timestamp.
-             */
-
             try {
 
-                const result =
-                    await yts({
-                        videoId: videoId
-                    });
+                const result = await yts({
+                    videoId: videoId
+                });
 
-                if (
-                    result &&
-                    result.title
-                ) {
-
+                if (result && result.title) {
                     video = result;
-
                 }
 
             } catch (err) {
-
                 console.log(
                     "YouTube video info error:",
                     err.message
                 );
             }
 
-            /*
-             * Fallback
-             */
+            // FALLBACK
 
             if (!video) {
 
                 try {
 
-                    const search =
-                        await yts(youtubeUrl);
+                    const search = await yts(youtubeUrl);
 
-                    if (
-                        search?.videos?.length
-                    ) {
-
-                        video =
-                            search.videos[0];
-
+                    if (search?.videos?.length) {
+                        video = search.videos[0];
                     }
 
                 } catch (err) {
-
                     console.log(
                         "YouTube fallback error:",
                         err.message
@@ -301,159 +230,106 @@ cmd({
                 }
             }
 
-            /*
-             * If yt-search cannot get metadata,
-             * still continue to download API
-             */
+            // DEFAULT METADATA
 
             if (!video) {
 
                 video = {
-
                     url: youtubeUrl,
-
-                    title:
-                        "YouTube Video",
-
+                    videoId: videoId,
+                    title: "YouTube Video",
                     thumbnail:
                         `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-
-                    timestamp:
-                        "Unknown",
-
-                    ago:
-                        "Unknown",
-
-                    views:
-                        "Unknown",
-
+                    timestamp: "Unknown",
+                    ago: "Unknown",
+                    views: "Unknown",
                     duration: {
-                        timestamp:
-                            "Unknown"
+                        timestamp: "Unknown"
                     }
-
                 };
-
             }
 
-            /*
-             * Make sure API receives normal URL
-             */
-
-            video.url =
-                youtubeUrl;
+            video.url = youtubeUrl;
 
         }
 
-        /* =====================================================
-                         SONG NAME SEARCH
-        ===================================================== */
+        // SONG NAME SEARCH
 
         else {
 
-            const search =
-                await yts(query);
+            const search = await yts(query);
 
             if (!search?.videos?.length) {
-                return reply(
-                    "❌ Song not found."
-                );
+                return reply("❌ Song not found.");
             }
 
-            video =
-                search.videos[0];
+            video = search.videos[0];
         }
 
-        /* =====================================================
-                        DARK-KNIGHT API
-        ===================================================== */
+        // =====================================================
+        // M-API FIVE YTMP3 API (320KBPS)
+        // =====================================================
 
         const api =
-            "https://dark-knight-yt-dl-api.vercel.app/download/ytmp3?url=" +
-            encodeURIComponent(video.url);
+            "https://m-api-five.vercel.app/downloader/ytmp3?url=" +
+            encodeURIComponent(video.url) +
+            "&format=320";
 
-        console.log(
-            "Dark-Knight API:",
-            api
-        );
+        console.log("M-API Five:", api);
 
-        const { data } =
-            await axios.get(api, {
-                timeout: 60000
-            });
+        const { data } = await axios.get(api, {
+            timeout: 60000
+        });
 
-        console.log(
-            "API Status:",
-            data?.status
-        );
+        console.log("API Status:", data?.status);
 
         if (
             !data?.status ||
-            !data?.download?.status ||
-            !data?.download?.url
+            !data?.result?.url
         ) {
 
-            console.log(
-                "Dark-Knight API Response:",
-                data
-            );
+            console.log("M-API Response:", data);
 
             return reply(
                 "❌ Download API failed.\n\nPlease try another video."
             );
         }
 
-        /* =====================================================
-                         DOWNLOAD DATA
-        ===================================================== */
+        // DOWNLOAD DATA
 
-        const songUrl =
-            data.download.url;
+        const songUrl = data.result.url;
 
         const title =
-            data.metadata?.title ||
             video.title ||
+            data.result.filename ||
             "Unknown Song";
 
         const thumbnail =
-            data.metadata?.thumbnail ||
-            data.metadata?.image ||
             video.thumbnail;
 
-        /*
-         * FIX:
-         * Get duration from API first.
-         * If API doesn't provide it,
-         * get it from yt-search.
-         */
-
         const duration =
-            getVideoDuration(
-                video,
-                data.metadata
-            );
+            getVideoDuration(video);
 
         const quality =
-            data.download?.quality ||
-            "128kbps";
+            data.result.quality ||
+            "320kbps";
 
         const filename =
-            data.download?.filename ||
+            data.result.filename ||
             `${title}.mp3`;
 
-        /* =====================================================
-                            MENU
-        ===================================================== */
+        // =====================================================
+        // MENU
+        // =====================================================
 
-        const sentMsg =
-            await conn.sendMessage(
-                from,
-                {
-                    image: {
-                        url: thumbnail
-                    },
+        const sentMsg = await conn.sendMessage(
+            from,
+            {
+                image: {
+                    url: thumbnail
+                },
 
-                    caption: `
+                caption: `
 🎶 *RANUMITHA-X-MD SONG DOWNLOADER* 🎶
 
 📑 *Title:* ${title}
@@ -472,18 +348,17 @@ ${video.url}
 
 > © Powered by 𝗥𝗔𝗡𝗨𝗠𝗜𝗧𝗛𝗔-𝗫-𝗠𝐃 🌛
 `
-                },
-                {
-                    quoted: fakevCard
-                }
-            );
+            },
+            {
+                quoted: fakevCard
+            }
+        );
 
-        const messageID =
-            sentMsg.key.id;
+        const messageID = sentMsg.key.id;
 
-        /* =====================================================
-                         REPLY LISTENER
-        ===================================================== */
+        // =====================================================
+        // REPLY LISTENER
+        // =====================================================
 
         const handler = async (msgData) => {
 
@@ -497,21 +372,14 @@ ${video.url}
 
                 const receivedText =
                     receivedMsg.message.conversation ||
-                    receivedMsg.message.extendedTextMessage
-                        ?.text ||
+                    receivedMsg.message.extendedTextMessage?.text ||
                     "";
 
                 const senderID =
                     receivedMsg.key.remoteJid;
 
                 const contextInfo =
-                    receivedMsg.message.extendedTextMessage
-                        ?.contextInfo;
-
-                /*
-                 * Check whether user replied
-                 * to our menu message
-                 */
+                    receivedMsg.message.extendedTextMessage?.contextInfo;
 
                 const isReplyToBot =
                     contextInfo?.stanzaId === messageID;
@@ -519,35 +387,31 @@ ${video.url}
                 if (!isReplyToBot)
                     return;
 
-                await conn.sendMessage(
-                    senderID,
-                    {
-                        react: {
-                            text: "⬇️",
-                            key: receivedMsg.key
-                        }
+                // Remove listener after valid selection
+                const option = receivedText.trim();
+
+                if (!["1", "2", "3"].includes(option))
+                    return;
+
+                conn.ev.off("messages.upsert", handler);
+
+                await conn.sendMessage(senderID, {
+                    react: {
+                        text: "⬇️",
+                        key: receivedMsg.key
                     }
-                );
+                });
 
-                const option =
-                    receivedText.trim();
-
-                /* =================================================
-                              OPTION 1
-                              AUDIO
-                ================================================= */
+                // OPTION 1 - AUDIO
 
                 if (option === "1") {
 
-                    await conn.sendMessage(
-                        senderID,
-                        {
-                            react: {
-                                text: "⬆️",
-                                key: receivedMsg.key
-                            }
+                    await conn.sendMessage(senderID, {
+                        react: {
+                            text: "⬆️",
+                            key: receivedMsg.key
                         }
-                    );
+                    });
 
                     await conn.sendMessage(
                         senderID,
@@ -555,9 +419,7 @@ ${video.url}
                             audio: {
                                 url: songUrl
                             },
-
                             mimetype: "audio/mpeg",
-
                             fileName: filename
                         },
                         {
@@ -565,291 +427,154 @@ ${video.url}
                         }
                     );
 
-                    await conn.sendMessage(
-                        senderID,
-                        {
-                            react: {
-                                text: "✔️",
-                                key: receivedMsg.key
-                            }
+                    await conn.sendMessage(senderID, {
+                        react: {
+                            text: "✔️",
+                            key: receivedMsg.key
                         }
-                    );
+                    });
                 }
 
-                /* =================================================
-                              OPTION 2
-                              DOCUMENT
-                ================================================= */
+                // OPTION 2 - DOCUMENT
 
                 else if (option === "2") {
 
-                    await conn.sendMessage(
-                        senderID,
+                    await conn.sendMessage(senderID, {
+                        react: {
+                            text: "⬆️",
+                            key: receivedMsg.key
+                        }
+                    });
+
+                    const response = await axios.get(
+                        songUrl,
                         {
-                            react: {
-                                text: "⬆️",
-                                key: receivedMsg.key
-                            }
+                            responseType: "arraybuffer",
+                            timeout: 120000
                         }
                     );
 
-                    const response =
-                        await axios.get(
+                    const cleanName =
+                        filename
+                            .replace(/[\\/:*?"<>|]/g, "")
+                            .trim() ||
+                        "song.mp3";
+
+                    await conn.sendMessage(
+                        senderID,
+                        {
+                            document: Buffer.from(response.data),
+                            mimetype: "audio/mpeg",
+                            fileName: cleanName
+                        },
+                        {
+                            quoted: receivedMsg
+                        }
+                    );
+
+                    await conn.sendMessage(senderID, {
+                        react: {
+                            text: "✔️",
+                            key: receivedMsg.key
+                        }
+                    });
+                }
+
+                // OPTION 3 - VOICE NOTE
+
+                else if (option === "3") {
+
+                    await conn.sendMessage(senderID, {
+                        react: {
+                            text: "⬆️",
+                            key: receivedMsg.key
+                        }
+                    });
+
+                    const timestamp = Date.now();
+
+                    const mp3Path = path.join(
+                        __dirname,
+                        `${timestamp}.mp3`
+                    );
+
+                    const opusPath = path.join(
+                        __dirname,
+                        `${timestamp}.opus`
+                    );
+
+                    try {
+
+                        // DOWNLOAD MP3
+
+                        const response = await axios.get(
                             songUrl,
                             {
-                                responseType:
-                                    "arraybuffer",
-
-                                timeout:
-                                    120000
+                                responseType: "stream",
+                                timeout: 120000
                             }
                         );
 
-                    const cleanName =
-                        title
-                            .replace(
-                                /[\\/:*?"<>|]/g,
-                                ""
-                            )
-                            .trim() ||
-                        "song";
+                        const writer = fs.createWriteStream(mp3Path);
 
-                    await conn.sendMessage(
-                        senderID,
-                        {
-                            document:
-                                Buffer.from(
-                                    response.data
-                                ),
+                        response.data.pipe(writer);
 
-                            mimetype:
-                                "audio/mpeg",
+                        await new Promise((resolve, reject) => {
 
-                            fileName:
-                                `${cleanName}.mp3`
-                        },
-                        {
-                            quoted:
-                                receivedMsg
-                        }
-                    );
+                            writer.on("finish", resolve);
+                            writer.on("error", reject);
+                            response.data.on("error", reject);
 
-                    await conn.sendMessage(
-                        senderID,
-                        {
+                        });
+
+                        // MP3 TO OPUS
+
+                        await new Promise((resolve, reject) => {
+
+                            ffmpeg(mp3Path)
+                                .audioCodec("libopus")
+                                .audioChannels(1)
+                                .audioFrequency(48000)
+                                .format("opus")
+                                .on("end", resolve)
+                                .on("error", reject)
+                                .save(opusPath);
+
+                        });
+
+                        // SEND VOICE NOTE
+
+                        await conn.sendMessage(
+                            senderID,
+                            {
+                                audio: fs.readFileSync(opusPath),
+                                mimetype: "audio/ogg; codecs=opus",
+                                ptt: true
+                            },
+                            {
+                                quoted: receivedMsg
+                            }
+                        );
+
+                        await conn.sendMessage(senderID, {
                             react: {
                                 text: "✔️",
                                 key: receivedMsg.key
                             }
-                        }
-                    );
-                }
-
-                /* =================================================
-                              OPTION 3
-                              VOICE NOTE
-                ================================================= */
-
-                else if (option === "3") {
-
-                    await conn.sendMessage(
-                        senderID,
-                        {
-                            react: {
-                                text: "⬆️",
-                                key: receivedMsg.key
-                            }
-                        }
-                    );
-
-                    const timestamp =
-                        Date.now();
-
-                    const mp3Path =
-                        path.join(
-                            __dirname,
-                            `${timestamp}.mp3`
-                        );
-
-                    const opusPath =
-                        path.join(
-                            __dirname,
-                            `${timestamp}.opus`
-                        );
-
-                    try {
-
-                        /* =========================================
-                              DOWNLOAD MP3
-                        ========================================= */
-
-                        const response =
-                            await axios.get(
-                                songUrl,
-                                {
-                                    responseType:
-                                        "stream",
-
-                                    timeout:
-                                        120000
-                                }
-                            );
-
-                        const writer =
-                            fs.createWriteStream(
-                                mp3Path
-                            );
-
-                        response.data.pipe(
-                            writer
-                        );
-
-                        await new Promise(
-                            (resolve, reject) => {
-
-                                writer.on(
-                                    "finish",
-                                    resolve
-                                );
-
-                                writer.on(
-                                    "error",
-                                    reject
-                                );
-                            }
-                        );
-
-                        /* =========================================
-                              MP3 → OPUS
-                        ========================================= */
-
-                        await new Promise(
-                            (resolve, reject) => {
-
-                                ffmpeg(mp3Path)
-
-                                    .audioCodec(
-                                        "libopus"
-                                    )
-
-                                    .audioChannels(
-                                        1
-                                    )
-
-                                    .audioFrequency(
-                                        48000
-                                    )
-
-                                    .format(
-                                        "opus"
-                                    )
-
-                                    .on(
-                                        "end",
-                                        resolve
-                                    )
-
-                                    .on(
-                                        "error",
-                                        reject
-                                    )
-
-                                    .save(
-                                        opusPath
-                                    );
-                            }
-                        );
-
-                        /* =========================================
-                              SEND VOICE NOTE
-                        ========================================= */
-
-                        await conn.sendMessage(
-                            senderID,
-                            {
-                                audio:
-                                    fs.readFileSync(
-                                        opusPath
-                                    ),
-
-                                mimetype:
-                                    "audio/ogg; codecs=opus",
-
-                                ptt: true
-                            },
-                            {
-                                quoted:
-                                    receivedMsg
-                            }
-                        );
-
-                        await conn.sendMessage(
-                            senderID,
-                            {
-                                react: {
-                                    text: "✔️",
-                                    key:
-                                        receivedMsg.key
-                                }
-                            }
-                        );
+                        });
 
                     } finally {
 
-                        /* =========================================
-                              CLEAN TEMP FILES
-                        ========================================= */
+                        // CLEAN TEMP FILES
 
-                        if (
-                            fs.existsSync(
-                                mp3Path
-                            )
-                        ) {
-                            fs.unlinkSync(
-                                mp3Path
-                            );
+                        if (fs.existsSync(mp3Path)) {
+                            fs.unlinkSync(mp3Path);
                         }
 
-                        if (
-                            fs.existsSync(
-                                opusPath
-                            )
-                        ) {
-                            fs.unlinkSync(
-                                opusPath
-                            );
+                        if (fs.existsSync(opusPath)) {
+                            fs.unlinkSync(opusPath);
                         }
                     }
-                }
-
-                /* =================================================
-                              INVALID OPTION
-                ================================================= */
-
-                else {
-
-                    await conn.sendMessage(
-                        senderID,
-                        {
-                            react: {
-                                text: "😒",
-                                key:
-                                    receivedMsg.key
-                            }
-                        }
-                    );
-
-                    await conn.sendMessage(
-                        senderID,
-                        {
-                            text:
-                                "❌ *Invalid option!*\n\nReply with *1*, *2*, or *3*."
-                        },
-                        {
-                            quoted:
-                                receivedMsg
-                        }
-                    );
                 }
 
             } catch (error) {
@@ -862,8 +587,7 @@ ${video.url}
                 try {
 
                     await conn.sendMessage(
-                        msgData.messages?.[0]
-                            ?.key?.remoteJid,
+                        msgData.messages?.[0]?.key?.remoteJid,
                         {
                             text:
                                 "❌ *Download failed!*\nPlease try again."
@@ -871,23 +595,14 @@ ${video.url}
                     );
 
                 } catch (e) {
-
-                    console.error(
-                        "Error sending failure message:",
-                        e
-                    );
+                    console.error(e);
                 }
             }
         };
 
-        /*
-         * Listen for reply
-         */
+        // LISTEN FOR REPLY
 
-        conn.ev.on(
-            "messages.upsert",
-            handler
-        );
+        conn.ev.on("messages.upsert", handler);
 
     } catch (error) {
 
