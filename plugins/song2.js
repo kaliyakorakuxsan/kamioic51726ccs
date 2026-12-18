@@ -328,18 +328,17 @@ cmd({
             {
                 image: { url: thumbnail },
                 caption: `
+*🎶 RANUMITHA-X-MD SONG DOWNLOADER 🎶*
 
-🎶 RANUMITHA-X-MD SONG DOWNLOADER 🎶
-
-📑 Title: ${title}
-⏱ Duration: ${duration}
-🎧 Quality: ${quality}
-📆 Uploaded: ${video.ago || "Unknown"}
-👁 Views: ${video.views || "Unknown"}
-🔗 Url:
+📑 *Title:* ${title}
+⏱ *Duration:* ${duration}
+🎧 *Quality:* ${quality}
+📆 *Uploaded:* ${video.ago || "Unknown"}
+👁 *Views:* ${video.views || "Unknown"}
+🔗 *Url:*
 ${video.url}
 
-🔽 Reply with your choice:
+*🔽 Reply with your choice:*
 
 1️⃣ Audio Type 🎵
 2️⃣ Document Type 📁
