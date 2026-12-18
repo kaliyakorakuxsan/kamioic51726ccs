@@ -335,8 +335,7 @@ cmd({
 🎧 *Quality:* ${quality}
 📆 *Uploaded:* ${video.ago || "Unknown"}
 👁 *Views:* ${video.views || "Unknown"}
-🔗 *Url:*
-${video.url}
+🔗 *Url:* ${video.url}
 
 *🔽 Reply with your choice:*
 
