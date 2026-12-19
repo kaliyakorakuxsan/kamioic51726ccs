@@ -143,14 +143,19 @@ conn.ev.on('creds.update', saveCreds)
 
   //==============================
 
-  conn.ev.on('messages.update', async updates => {
+  conn.ev.on('messages.update', async (updates) => {
     for (const update of updates) {
-      if (update.update.message === null) {
-        console.log("Delete Detected:", JSON.stringify(update, null, 2));
-        await AntiDelete(conn, updates);
-      }
+        if (update.update?.message === null) {
+            console.log('[ANTIDELETE] Delete detected:', update.key.id);
+
+            try {
+                await AntiDelete(conn, update);
+            } catch (err) {
+                console.error('[ANTIDELETE ERROR]', err);
+            }
+        }
     }
-  });
+});
   //============================== 
 
   conn.ev.on("group-participants.update", (update) => GroupEvents(conn, update));	  
