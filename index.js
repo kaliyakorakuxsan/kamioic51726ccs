@@ -143,19 +143,38 @@ conn.ev.on('creds.update', saveCreds)
 
   //==============================
 
-conn.ev.on('messages.update', async (updates) => {
-    for (const update of updates) {
-        if (update.update?.message === null) {
-            console.log('[ANTIDELETE] Delete detected:', update.key.id);
 
-            try {
-                await AntiDelete(conn, update);
-            } catch (err) {
-                console.error('[ANTIDELETE ERROR]', err);
-            }
+let antiDeleteQueue = Promise.resolve();
+const processedDeletes = new Set();
+
+conn.ev.on('messages.update', (updates) => {
+    for (const update of updates) {
+        if (update.update?.message !== null) continue;
+        if (!update.key?.id) continue;
+
+        const deleteId = update.key.id;
+
+        // එකම delete event එක නැවත process වීම වළක්වයි
+        if (processedDeletes.has(deleteId)) continue;
+        processedDeletes.add(deleteId);
+
+        if (processedDeletes.size > 1000) {
+            processedDeletes.clear();
         }
+
+        console.log('[ANTIDELETE] Delete detected:', deleteId);
+
+        // Delete messages එකින් එක process කරයි
+        antiDeleteQueue = antiDeleteQueue
+            .then(async () => {
+                await AntiDelete(conn, update);
+            })
+            .catch((err) => {
+                console.error('[ANTIDELETE QUEUE ERROR]', err);
+            });
     }
 });
+
   //============================== 
 
   conn.ev.on("group-participants.update", (update) => GroupEvents(conn, update));	  
