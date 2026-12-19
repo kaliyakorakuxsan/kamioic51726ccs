@@ -143,7 +143,7 @@ conn.ev.on('creds.update', saveCreds)
 
   //==============================
 
-  conn.ev.on('messages.update', async (updates) => {
+conn.ev.on('messages.update', async (updates) => {
     for (const update of updates) {
         if (update.update?.message === null) {
             console.log('[ANTIDELETE] Delete detected:', update.key.id);
