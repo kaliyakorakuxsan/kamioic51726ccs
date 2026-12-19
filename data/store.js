@@ -59,10 +59,14 @@ const saveMessage = async (message) => {
   await writeJSON('message.json', messages);
 };
 
-const loadMessage = async (id) => {
+const loadMessage = async (id, jid) => {
   if (!id) return null;
+
   const messages = await readJSON('message.json');
-  return messages.find((msg) => msg.id === id) || null;
+
+  return messages.find((msg) =>
+    msg.id === id && (!jid || msg.jid === jid)
+  ) || null;
 };
 
 const getName = async (jid) => {
