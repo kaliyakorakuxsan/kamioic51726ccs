@@ -13,10 +13,8 @@ const os = require("os");
 const fs = require("fs/promises");
 const path = require("path");
 
-// FFmpeg binary
 const ffmpegPath = require("@ffmpeg-installer/ffmpeg").path;
 
-// Settings
 const AS_MAX = 25;
 const AS_SESS = 60;
 
@@ -38,7 +36,10 @@ function asRun(args) {
         execFile(
             ffmpegPath,
             args,
-            { timeout: 120000, maxBuffer: 10 * 1024 * 1024 },
+            {
+                timeout: 120000,
+                maxBuffer: 10 * 1024 * 1024
+            },
             (err, stdout, stderr) => {
                 if (err) {
                     err.stderr = stderr;
@@ -289,7 +290,7 @@ function asIsAnim(buf) {
 }
 
 // --------------------------------------------------
-// VIDEO / IMAGE STICKER
+// VIDEO STICKER - COMPRESSED
 // --------------------------------------------------
 
 async function asVideoWebp(buf) {
@@ -301,25 +302,30 @@ async function asVideoWebp(buf) {
     try {
         await fs.writeFile(inp, buf);
 
-        let webp;
+        let webp = null;
 
-        for (const [fps, qv] of [
-            [10, 85],
-            [10, 75],
-            [10, 70],
-            [8, 60],
-            [8, 50]
-        ]) {
+        // Reduce FPS, dimensions and quality step by step.
+        const settings = [
+            [10, 65, 320],
+            [8, 55, 280],
+            [7, 45, 256],
+            [6, 35, 220],
+            [5, 25, 180]
+        ];
+
+        for (const [fps, quality, size] of settings) {
+            await fs.unlink(outp).catch(() => {});
+
             await asRun([
                 "-y",
                 "-i", inp,
-                "-t", "10",
+                "-t", "6",
                 "-vf",
-                `fps=${fps},scale=512:512:force_original_aspect_ratio=increase,crop=512:512,format=rgba,setsar=1`,
+                `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p,setsar=1`,
                 "-c:v", "libwebp",
                 "-lossless", "0",
                 "-compression_level", "6",
-                "-q:v", String(qv),
+                "-q:v", String(quality),
                 "-loop", "0",
                 "-preset", "picture",
                 "-an",
@@ -329,15 +335,24 @@ async function asVideoWebp(buf) {
 
             webp = await fs.readFile(outp);
 
-            if (webp.length <= 500 * 1024) break;
+            console.log(
+                "[AUDIO STICKER] Video size:",
+                Math.round(webp.length / 1024),
+                "KB"
+            );
+
+            // Keep some room for EXIF metadata.
+            if (webp.length <= 480 * 1024) break;
         }
 
         if (!webp || !asIsAnim(webp)) {
             throw new Error("Video did not animate correctly.");
         }
 
-        if (webp.length > 500 * 1024) {
-            throw new Error("Animated sticker is too large.");
+        if (webp.length > 480 * 1024) {
+            throw new Error(
+                "Video is still too large. Try a shorter video."
+            );
         }
 
         return webp;
@@ -347,6 +362,10 @@ async function asVideoWebp(buf) {
         await fs.unlink(outp).catch(() => {});
     }
 }
+
+// --------------------------------------------------
+// IMAGE STICKER
+// --------------------------------------------------
 
 async function asImageWebp(buf) {
     const id = randomBytes(6).toString("hex");
@@ -361,7 +380,7 @@ async function asImageWebp(buf) {
             "-y",
             "-i", inp,
             "-vf",
-            "scale=512:512:force_original_aspect_ratio=increase,crop=512:512,format=rgba,setsar=1",
+            "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba,setsar=1",
             "-c:v", "libwebp",
             "-lossless", "0",
             "-q:v", "85",
@@ -884,35 +903,25 @@ cmd(
 
             // VIDEO + ORIGINAL AUDIO
             if (isVideo) {
-                try {
-                    const audioMsg = await asAudio(
-                        conn,
-                        visData,
-                        "mp4",
-                        visInfo.seconds
-                    );
+                const audioMsg = await asAudio(
+                    conn,
+                    visData,
+                    "mp4",
+                    visInfo.seconds
+                );
 
-                    await asSend(
-                        conn,
-                        from,
-                        stickerBuf,
-                        true,
-                        audioMsg
-                    );
+                await asSend(
+                    conn,
+                    from,
+                    stickerBuf,
+                    true,
+                    audioMsg
+                );
 
-                    asClear(key);
-                    await react("✅");
+                asClear(key);
+                await react("✅");
 
-                    return;
-
-                } catch (videoAudioError) {
-                    console.error(
-                        "[VIDEO AUDIO ERROR]",
-                        videoAudioError
-                    );
-
-                    throw videoAudioError;
-                }
+                return;
             }
 
             // IMAGE SESSION
@@ -966,4 +975,3 @@ cmd(
         }
     }
 );
-
